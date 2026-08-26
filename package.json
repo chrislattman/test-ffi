@@ -1,5 +1,9 @@
 {
   "name": "node_ffi",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "npx tsx nodejs_ffi/fraction_tester.ts"
   },
