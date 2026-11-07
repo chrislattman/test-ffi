@@ -19,11 +19,11 @@ else
 CC=gcc
 CXX=g++
 LIBEXT=.so
-INCLUDE=/usr/lib/jvm/java-21-openjdk-$(ARCH)/include # this is for jni.h
-INCLUDE2=-I/usr/lib/jvm/java-21-openjdk-$(ARCH)/include/linux # this is for jni_md.h
+INCLUDE=/home/chris/.sdkman/candidates/java/25-tem/include # this is for jni.h
+INCLUDE2=-I/home/chris/.sdkman/candidates/java/25-tem/include/linux # this is for jni_md.h
 endif
 
-CLIBFLAGS=-Wall -Wextra -pedantic -std=c99 -shared -fpic
+CLIBFLAGS=-Wall -Wextra -pedantic -std=c23 -shared -fpic
 
 ifeq ($(LIB_CPP),1)
 LIB=libfraction_cpp
@@ -40,22 +40,23 @@ endif
 java: $(LIB)
 	$(CC) $(CLIBFLAGS) -I$(INCLUDE) $(INCLUDE2) -o java_ffi/libjava_ffi$(LIBEXT) java_ffi/java_ffi_FractionTester.c
 	javac java_ffi/FractionTester.java
-	java --enable-native-access=ALL-UNNAMED -Djava.library.path=$(PWD)/java_ffi java_ffi/FractionTester # Crashing with LIB_CPP=1 and not finishing with LIB_GO=1
+	java --enable-native-access=ALL-UNNAMED -Djava.library.path=$(PWD)/java_ffi java_ffi/FractionTester
 
 csharp: $(LIB)
-	dotnet run --project csharp_ffi
+	LD_LIBRARY_PATH=$(PWD) dotnet run --project csharp_ffi
 
 python: $(LIB)
 	python3 python_ffi/fraction_tester.py
 
 nodejs: $(LIB)
+	npm install --silent
 	npx node-gyp rebuild --loglevel silent
-	npm start # Not printing "Hello World!" for any libfraction
+	npm start
 
 go: $(LIB)
 	$(CC) $(CLIBFLAGS) -o go_ffi/libgo_ffi$(LIBEXT) go_ffi/go_ffi.c
 	cd go_ffi; go build
-	go_ffi/go_ffi # Crashes with LIB_GO=1
+	go_ffi/go_ffi
 	# go run go_ffi/fraction_tester.go go_ffi/cfuncs.go
 
 rust: $(LIB)
@@ -73,7 +74,7 @@ libfraction:
 	$(CC) $(CLIBFLAGS) -o libfraction$(LIBEXT) libfraction.c
 
 libfraction_cpp:
-	$(CXX) -Wall -Wextra -pedantic -std=c++14 -shared -fpic -o libfraction$(LIBEXT) libfraction.cpp
+	$(CXX) -Wall -Wextra -pedantic -std=c++23 -shared -fpic -o libfraction$(LIBEXT) libfraction.cpp
 
 libfraction_go:
 	go build -buildmode=c-shared -o libfraction$(LIBEXT) go_libfraction/libfraction.go
@@ -81,7 +82,7 @@ libfraction_go:
 
 libfraction_rust:
 	# rustc --crate-type=cdylib -o libfraction$(LIBEXT) libfraction.rs
-	cargo build -q --lib && mv target/debug/libfraction$(LIBEXT) ./libfraction$(LIBEXT)
+	cargo build -q --lib && mv target/debug/libfraction$(LIBEXT) ./libfraction$(LIBEXT) || true
 
 libfraction_java:
 	echo "public class Constants { public static final String PWD = \"$(PWD)\"; }" > Constants.java

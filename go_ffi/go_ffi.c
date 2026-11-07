@@ -27,7 +27,7 @@ int frac_mult(Fraction *f1, Fraction *f2) {
 #else
     libname = "/libfraction.so";
 #endif
-    libpath = calloc(dirlen + strlen(libname), sizeof(char));
+    libpath = calloc(dirlen + strlen(libname) + 1, sizeof(char));
     if (libpath == NULL) {
         free(cwd);
         return -1;
