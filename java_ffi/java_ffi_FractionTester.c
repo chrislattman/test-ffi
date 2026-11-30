@@ -78,7 +78,7 @@ JNIEXPORT jint JNICALL Java_java_1ffi_FractionTester_fractionMultiply(
 #else
     libname = "/libfraction.so";
 #endif
-    libpath = calloc(dirlen + strlen(libname), sizeof(char));
+    libpath = calloc(dirlen + strlen(libname) + 1, sizeof(char)); // + 1 for '\0'
     if (libpath == NULL) {
         free(cwd);
         return -1;
@@ -86,7 +86,16 @@ JNIEXPORT jint JNICALL Java_java_1ffi_FractionTester_fractionMultiply(
     strcat(libpath, cwd);
     strcat(libpath + dirlen, libname);
     handle = dlopen(libpath, RTLD_NOW);
+    free(libpath);
+    free(cwd);
+    if (handle == NULL) {
+        return -1;
+    }
     *(void **)(&fraction_multiply) = dlsym(handle, "fraction_multiply");
+    if (fraction_multiply == NULL) {
+        dlclose(handle);
+        return -1;
+    }
 
     // Obtains the jclass of the Fraction jobjects
     frac1Class = (*env)->GetObjectClass(env, frac1);
@@ -119,12 +128,12 @@ JNIEXPORT jint JNICALL Java_java_1ffi_FractionTester_fractionMultiply(
     frac1InBytesObj = (*env)->GetObjectField(env, frac1, frac1InBytesID);
     frac1InBytes = (*env)->GetByteArrayElements(env, frac1InBytesObj, NULL);
     frac1OutBytesObj = (*env)->GetObjectField(env, frac1, frac1OutBytesID);
-    frac1OutBytes = (*env)->GetPrimitiveArrayCritical(env, frac1OutBytesObj, NULL);
+    frac1OutBytes = (*env)->GetByteArrayElements(env, frac1OutBytesObj, NULL);
     frac1BytesLen = (*env)->GetArrayLength(env, frac1InBytesObj);
     frac2InBytesObj = (*env)->GetObjectField(env, frac2, frac2InBytesID);
     frac2InBytes = (*env)->GetByteArrayElements(env, frac2InBytesObj, NULL);
     frac2OutBytesObj = (*env)->GetObjectField(env, frac2, frac2OutBytesID);
-    frac2OutBytes = (*env)->GetPrimitiveArrayCritical(env, frac2OutBytesObj, NULL);
+    frac2OutBytes = (*env)->GetByteArrayElements(env, frac2OutBytesObj, NULL);
     frac2BytesLen = (*env)->GetArrayLength(env, frac2InBytesObj);
 
     // Obtains the method IDs of the Java callback functions and sets
@@ -163,12 +172,11 @@ JNIEXPORT jint JNICALL Java_java_1ffi_FractionTester_fractionMultiply(
     // Free byte arrays and strings, close file and return error code
     (*env)->ReleaseByteArrayElements(env, frac1InBytesObj, frac1InBytes, JNI_ABORT);
     (*env)->ReleaseByteArrayElements(env, frac2InBytesObj, frac2InBytes, JNI_ABORT);
-    (*env)->ReleasePrimitiveArrayCritical(env, frac1OutBytesObj, frac1OutBytes, 0);
-    (*env)->ReleasePrimitiveArrayCritical(env, frac2OutBytesObj, frac2OutBytes, 0);
+    // Mode 0 copies the results back into the Java arrays
+    (*env)->ReleaseByteArrayElements(env, frac1OutBytesObj, frac1OutBytes, 0);
+    (*env)->ReleaseByteArrayElements(env, frac2OutBytesObj, frac2OutBytes, 0);
     (*env)->ReleaseStringUTFChars(env, frac1StrObj, frac1Str);
     (*env)->ReleaseStringUTFChars(env, frac2StrObj, frac2Str);
     dlclose(handle);
-    free(libpath);
-    free(cwd);
     return retval;
 }

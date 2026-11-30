@@ -86,7 +86,15 @@ static napi_value nodejs_fraction_multiply(napi_env env, napi_callback_info info
     strcat(libpath, cwd);
     strcat(libpath + dirlen, libname);
     handle = dlopen(libpath, RTLD_NOW);
+    if (handle == NULL) {
+        napi_throw_error(env, NULL, dlerror());
+        goto cleanup;
+    }
     *(void **)(&fraction_multiply) = dlsym(handle, "fraction_multiply");
+    if (fraction_multiply == NULL) {
+        napi_throw_error(env, NULL, "fraction_multiply not found in libfraction");
+        goto cleanup;
+    }
 
     // Get the N-API values from frac1 and frac2
     napi_get_named_property(env, frac1, "numerator", &frac1_numerator_napi);

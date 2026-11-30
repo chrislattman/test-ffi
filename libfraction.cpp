@@ -50,7 +50,10 @@ extern "C" DllExport int fraction_multiply(Fraction *frac1, Fraction *frac2) {
             counter += frac2->in_bytes[i];
             frac2->out_bytes[i] = frac2->in_bytes[i] ^ 0x5c;
         }
-        cout << "The average of the bytes in frac1 and frac2 = " << counter / (frac1->bytes_len + frac2->bytes_len) << endl;
+        size_t total_len = frac1->bytes_len + frac2->bytes_len;
+        if (total_len > 0) {
+            cout << "The average of the bytes in frac1 and frac2 = " << counter / total_len << endl;
+        }
         cout << "Finished with calculation!" << endl;
         return 0;
     }

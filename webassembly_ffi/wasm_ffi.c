@@ -2,14 +2,10 @@
 // since the code is running in a sandboxed web browser environment
 #include <emscripten/emscripten.h>
 
-// Mimics the structure in libfraction.c
-typedef struct fraction {
-    int numerator, denominator;
-    const char *str;
-    void (*print_func)(const char *);
-} Fraction;
-
-int fraction_multiply(Fraction *frac1, Fraction *frac2);
+// Use the same header as libfraction.c (compiled alongside this file). A
+// hand-copied struct missing fields would make libfraction.c read in_bytes,
+// out_bytes and bytes_len past the end of it.
+#include "../fraction.h"
 
 EM_JS(void, js_print_function, (const char *arg), {
     Module.js_print(UTF8ToString(arg));
@@ -24,13 +20,19 @@ EMSCRIPTEN_KEEPALIVE int frac_mult(int frac1Numerator, int frac1Denominator, con
         .numerator = frac1Numerator,
         .denominator = frac1Denominator,
         .str = frac1Str,
-        .print_func = js_print_function
+        .print_func = js_print_function,
+        .in_bytes = NULL,
+        .out_bytes = NULL,
+        .bytes_len = 0
     };
     f2 = (Fraction) {
         .numerator = frac2Numerator,
         .denominator = frac2Denominator,
         .str = frac2Str,
-        .print_func = js_print_function
+        .print_func = js_print_function,
+        .in_bytes = NULL,
+        .out_bytes = NULL,
+        .bytes_len = 0
     };
     retval = fraction_multiply(&f1, &f2);
     return retval;

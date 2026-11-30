@@ -24,7 +24,10 @@ int fraction_multiply(Fraction *frac1, Fraction *frac2) {
             counter += frac2->in_bytes[i];
             frac2->out_bytes[i] = frac2->in_bytes[i] ^ 0x5c;
         }
-        printf("The average of the bytes in frac1 and frac2 = %lu\n", counter / (frac1->bytes_len + frac2->bytes_len));
+        size_t total_len = frac1->bytes_len + frac2->bytes_len;
+        if (total_len > 0) {
+            printf("The average of the bytes in frac1 and frac2 = %zu\n", counter / total_len);
+        }
         printf("Finished with calculation!\n");
         return 0;
     }

@@ -50,9 +50,16 @@ func fraction_multiply(frac1, frac2 *C.Fraction) int32 {
 			frac2outBytes[i] = elem ^ 0x5c
 		}
 		// Assuming out_bytes has been allocated by the caller of this function!
-		C.memcpy(unsafe.Pointer(frac1.out_bytes), unsafe.Pointer(&frac1outBytes[0]), frac1.bytes_len)
-		C.memcpy(unsafe.Pointer(frac2.out_bytes), unsafe.Pointer(&frac2outBytes[0]), frac2.bytes_len)
-		fmt.Println("The average of the bytes in frac1 and frac2 =", counter/uint64(len(frac1inBytes)+len(frac2inBytes)))
+		// &slice[0] panics on an empty slice, so only copy when there's data
+		if len(frac1outBytes) > 0 {
+			C.memcpy(unsafe.Pointer(frac1.out_bytes), unsafe.Pointer(&frac1outBytes[0]), frac1.bytes_len)
+		}
+		if len(frac2outBytes) > 0 {
+			C.memcpy(unsafe.Pointer(frac2.out_bytes), unsafe.Pointer(&frac2outBytes[0]), frac2.bytes_len)
+		}
+		if totalLen := len(frac1inBytes) + len(frac2inBytes); totalLen > 0 {
+			fmt.Println("The average of the bytes in frac1 and frac2 =", counter/uint64(totalLen))
+		}
 		fmt.Println("Finished with calculation!")
 		return 0
 	}

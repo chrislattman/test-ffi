@@ -35,15 +35,27 @@ pub unsafe extern "C" fn fraction_multiply(frac1: *mut Fraction, frac2: *mut Fra
             {
                 frac2print((*frac2).frac_str);
             }
-            let frac1_inbytes =
-                slice::from_raw_parts((*frac1).in_bytes, (*frac1).bytes_len as usize);
-            let frac2_inbytes =
-                slice::from_raw_parts((*frac2).in_bytes, (*frac2).bytes_len as usize);
-            // Assuming out_bytes has been allocated by the caller of this function!
-            let frac1_outbytes =
-                slice::from_raw_parts_mut((*frac1).out_bytes, (*frac1).bytes_len as usize);
-            let frac2_outbytes =
-                slice::from_raw_parts_mut((*frac2).out_bytes, (*frac2).bytes_len as usize);
+            // slice::from_raw_parts requires a non-null pointer even for length 0,
+            // so treat an empty buffer (possibly NULL from C) as an empty slice
+            let (frac1_inbytes, frac1_outbytes): (&[c_uchar], &mut [c_uchar]) =
+                if (*frac1).bytes_len == 0 {
+                    (&[], &mut [])
+                } else {
+                    (
+                        slice::from_raw_parts((*frac1).in_bytes, (*frac1).bytes_len as usize),
+                        // Assuming out_bytes has been allocated by the caller of this function!
+                        slice::from_raw_parts_mut((*frac1).out_bytes, (*frac1).bytes_len as usize),
+                    )
+                };
+            let (frac2_inbytes, frac2_outbytes): (&[c_uchar], &mut [c_uchar]) =
+                if (*frac2).bytes_len == 0 {
+                    (&[], &mut [])
+                } else {
+                    (
+                        slice::from_raw_parts((*frac2).in_bytes, (*frac2).bytes_len as usize),
+                        slice::from_raw_parts_mut((*frac2).out_bytes, (*frac2).bytes_len as usize),
+                    )
+                };
             let mut counter = 0;
             for (i, &elem) in frac1_inbytes.iter().enumerate() {
                 counter += elem as usize;
@@ -53,10 +65,13 @@ pub unsafe extern "C" fn fraction_multiply(frac1: *mut Fraction, frac2: *mut Fra
                 counter += elem as usize;
                 frac2_outbytes[i] = elem ^ 0x5c;
             }
-            println!(
-                "The average of the bytes in frac1 and frac2 = {}",
-                counter / (frac1_inbytes.len() + frac2_inbytes.len())
-            );
+            let total_len = frac1_inbytes.len() + frac2_inbytes.len();
+            if total_len > 0 {
+                println!(
+                    "The average of the bytes in frac1 and frac2 = {}",
+                    counter / total_len
+                );
+            }
             println!("Finished with calculation!");
             return 0;
         }

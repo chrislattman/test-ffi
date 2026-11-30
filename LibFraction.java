@@ -100,14 +100,17 @@ public class LibFraction {
             ByteBuffer frac2OutByteBuffer = CTypeConversion.asByteBuffer(frac2.getOutBytes(), (int) frac2.getBytesLen());
             int counter = 0;
             for (int i = 0; i < frac1InBytes.length; i++) {
-                counter += frac1InBytes[i];
+                counter += frac1InBytes[i] & 0xFF; // Java bytes are signed; C's are unsigned
                 frac1OutByteBuffer.put((byte)(frac1InBytes[i] ^ 0x5c));
             }
             for (int i = 0; i < frac2InBytes.length; i++) {
-                counter += frac2InBytes[i];
+                counter += frac2InBytes[i] & 0xFF;
                 frac2OutByteBuffer.put((byte)(frac2InBytes[i] ^ 0x5c));
             }
-            System.out.println("The average of the bytes in frac1 and frac2 = " + counter / (frac1InBytes.length + frac2InBytes.length));
+            int totalLen = frac1InBytes.length + frac2InBytes.length;
+            if (totalLen > 0) {
+                System.out.println("The average of the bytes in frac1 and frac2 = " + counter / totalLen);
+            }
             System.out.println("Finished with calculation!");
             return 0;
         }
